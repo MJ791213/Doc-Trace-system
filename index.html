@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Doc-Trace &middot; QMS File Relationships</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --panel: #ffffff;
+    --panel-2: #f8fafc;
+    --border: #dde3ec;
+    --text: #1f2733;
+    --muted: #66727f;
+    --accent: #2E7CE4;
+    --accent-weak: #e8f1fd;
+    --danger: #d64550;
+    --shadow: 0 2px 10px rgba(20,30,50,.08);
+    --radius: 10px;
+    --topbar-h: 54px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text); background: var(--bg); overflow: hidden;
+    font-size: 14px;
+  }
+  button {
+    font: inherit; cursor: pointer; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); border-radius: 8px;
+    padding: 6px 11px; transition: background .12s, border-color .12s;
+  }
+  button:hover { background: var(--panel-2); border-color: #c4ccd8; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #256bcb; }
+  button.danger { color: var(--danger); border-color: #eecad0; }
+  button.danger:hover { background: #fdeef0; }
+  button.small { padding: 3px 8px; font-size: 12.5px; }
+  input, select, textarea {
+    font: inherit; color: var(--text); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-weak); border-color: var(--accent); }
+  label.field { display: block; margin-bottom: 12px; }
+  label.field > span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+
+  /* ---- Layout ---- */
+  #topbar {
+    height: var(--topbar-h); display: flex; align-items: center; gap: 10px;
+    padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+    position: relative; z-index: 20;
+  }
+  #topbar .brand { font-weight: 700; font-size: 15.5px; letter-spacing: .2px; white-space: nowrap; }
+  #topbar .brand small { color: var(--muted); font-weight: 500; margin-left: 6px; font-size: 12px; }
+  #topbar .spacer { flex: 1; }
+  #search { max-width: 260px; }
+  #main { display: flex; height: calc(100% - var(--topbar-h)); }
+
+  #sidebar {
+    width: 300px; min-width: 300px; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .side-section { border-bottom: 1px solid var(--border); }
+  .side-section > h3 {
+    margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted);
+    padding: 11px 14px 8px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .side-body { padding: 0 12px 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 20px;
+    border: 1px solid var(--border); font-size: 12.5px; cursor: pointer; background: var(--panel-2);
+    user-select: none;
+  }
+  .chip .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .chip.off { opacity: .38; }
+  .rtype-row {
+    display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; font-size: 12.5px;
+  }
+  .rtype-row .swatch { width: 22px; height: 0; border-radius: 2px; flex: none; }
+  .rtype-row.off { opacity: .38; }
+
+  #fileListWrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #fileList { overflow-y: auto; flex: 1; }
+  .file-item {
+    padding: 7px 14px; border-bottom: 1px solid #eef1f6; cursor: pointer; display: flex; gap: 9px; align-items: flex-start;
+  }
+  .file-item:hover { background: var(--accent-weak); }
+  .file-item.active { background: var(--accent-weak); box-shadow: inset 3px 0 0 var(--accent); }
+  .file-item .fdot { width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; flex: none; }
+  .file-item .fid { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .file-item .ftitle { color: var(--muted); font-size: 12px; line-height: 1.25; }
+
+  #graphWrap { flex: 1; position: relative; background:
+     radial-gradient(circle at 1px 1px, #e5e9f0 1px, transparent 0) 0 0/22px 22px, var(--bg); }
+  #graph { position: absolute; inset: 0; }
+  #legend {
+    position: absolute; left: 12px; bottom: 12px; background: rgba(255,255,255,.94);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 11px; box-shadow: var(--shadow);
+    max-width: 240px; font-size: 12px; backdrop-filter: blur(2px);
+  }
+  #legend h4 { margin: 4px 0 5px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  #legend .lg { display: flex; align-items: center; gap: 7px; margin: 3px 0; }
+  #legend .lg .dot { width: 10px; height: 10px; border-radius: 50%; }
+  #legend .lg .ln { width: 20px; height: 0; }
+  .graph-hint { position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    background: rgba(31,39,51,.85); color:#fff; padding:6px 12px; border-radius:20px; font-size:12.5px; display:none; }
+
+  /* ---- Detail panel ---- */
+  #detail {
+    width: 340px; min-width: 340px; background: var(--panel); border-left: 1px solid var(--border);
+    display: none; flex-direction: column; overflow: hidden;
+  }
+  #detail.open { display: flex; }
+  #detail .dhead { padding: 14px; border-bottom: 1px solid var(--border); }
+  #detail .dbody { padding: 14px; overflow-y: auto; flex: 1; }
+  #detail .dclose { position: absolute; top: 10px; right: 10px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11.5px; color:#fff; font-weight:600; }
+  .rel-group { margin-top: 14px; }
+  .rel-group h4 { margin: 0 0 6px; font-size: 12px; display:flex; align-items:center; gap:7px; }
+  .rel-group h4 .ln { width: 18px; height: 0; }
+  .rel-line {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:6px 8px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; background:var(--panel-2);
+  }
+  .rel-line .rl-main { cursor:pointer; flex:1; min-width:0; }
+  .rel-line .rl-id { font-weight:600; }
+  .rel-line .rl-title { color:var(--muted); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta-row { display:flex; gap:8px; margin:4px 0; font-size:12.5px; }
+  .meta-row .k { color:var(--muted); min-width:70px; }
+
+  /* ---- Modal ---- */
+  #overlay {
+    position: fixed; inset: 0; background: rgba(20,28,42,.42); display: none;
+    align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  #overlay.open { display: flex; }
+  .modal {
+    background: var(--panel); border-radius: 14px; box-shadow: 0 20px 60px rgba(15,25,45,.35);
+    width: 100%; max-width: 520px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal.wide { max-width: 640px; }
+  .modal h2 { margin: 0; padding: 16px 18px; font-size: 16px; border-bottom: 1px solid var(--border); }
+  .modal .mbody { padding: 18px; overflow-y: auto; }
+  .modal .mfoot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hint { font-size: 12px; color: var(--muted); margin: -6px 0 12px; }
+  .type-edit-row { display:grid; grid-template-columns: 1fr 70px 90px 70px auto; gap:8px; align-items:end; margin-bottom:10px; }
+  .type-edit-row .mini > span { font-size:11px; }
+  table.tt { width:100%; border-collapse:collapse; }
+  .swatch-line { height:0; border-top-width:3px; border-top-style:solid; width:100%; }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #1f2733; color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 13px;
+    box-shadow: var(--shadow); z-index: 200; opacity: 0; transition: opacity .2s; pointer-events:none;
+  }
+  .toast.show { opacity: 1; }
+  .stat { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+  <div id="topbar">
+    <div class="brand">Doc-Trace <small>QMS File Relationships</small></div>
+    <input id="search" placeholder="Search System ID or title&hellip;" />
+    <span id="counts" class="stat"></span>
+    <div class="spacer"></div>
+    <button id="btnAddFile">+ File</button>
+    <button id="btnAddRel">+ Relationship</button>
+    <button id="btnTypes">Relationship types</button>
+    <button id="btnFit" title="Fit graph to view">Fit</button>
+    <button id="btnPhysics" title="Toggle auto-layout physics">Physics: On</button>
+    <button id="btnLayout" title="Toggle hierarchical layout">Layout: Free</button>
+    <button id="btnImport">Import</button>
+    <button id="btnExport">Export</button>
+    <button id="btnReset" class="danger" title="Discard local changes, reload from Excel seed">Reset</button>
+  </div>
+
+  <div id="main">
+    <aside id="sidebar">
+      <div class="side-section">
+        <h3>Themes <button id="btnAllThemes" class="small">toggle all</button></h3>
+        <div class="side-body"><div id="themeChips" class="chips"></div></div>
+      </div>
+      <div class="side-section">
+        <h3>Relationships shown</h3>
+        <div class="side-body"><div id="rtypeList"></div></div>
+      </div>
+      <div id="fileListWrap" class="side-section" style="border-bottom:none;">
+        <h3>Files <span id="fileCount" class="stat"></span></h3>
+        <div id="fileList"></div>
+      </div>
+    </aside>
+
+    <div id="graphWrap">
+      <div id="graph"></div>
+      <div id="graphHint" class="graph-hint"></div>
+      <div id="legend"></div>
+    </div>
+
+    <aside id="detail">
+      <button class="dclose small" id="detailClose">Close</button>
+      <div class="dhead" id="detailHead"></div>
+      <div class="dbody" id="detailBody"></div>
+    </aside>
+  </div>
+
+  <div id="overlay"><div id="modalHost"></div></div>
+  <div id="toast" class="toast"></div>
+
+  <script src="vendor/vis-network.min.js"></script>
+  <script src="data/seed-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
