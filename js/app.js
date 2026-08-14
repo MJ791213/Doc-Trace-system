@@ -111,6 +111,16 @@
   let orderLo = ORDER_MIN;
   let orderHi = ORDER_MAX;
 
+  // phase chip colors — chosen to avoid all 7 theme node colors
+  const PHASE_COLORS = {
+    "": "#708090",           // QMS — slate gray
+    "Phase 1": "#E8845C",    // salmon/peach
+    "Phase 2": "#8DB844",    // lime green
+    "Phase 3": "#4AABB3",    // cyan
+    "Phase 4": "#C75B9B",    // orchid/rose
+    "Phase 5": "#7B6CB0",    // lavender
+  };
+
   // ---------------------------------------------------------------- vis ------
   const nodes = new vis.DataSet();
   const edges = new vis.DataSet();
@@ -267,7 +277,7 @@
       const el = document.createElement("div");
       el.className = "chip phase-chip" + (activePhases.has(p) ? "" : " off");
       const label = p || "QMS";
-      el.innerHTML = '<span class="dot"></span>' + esc(label);
+      el.innerHTML = '<span class="dot" style="background:' + (PHASE_COLORS[p] || '#708090') + '"></span>' + esc(label);
       el.title = "Show/hide " + label;
       el.onclick = () => {
         if (activePhases.has(p)) activePhases.delete(p); else activePhases.add(p);
