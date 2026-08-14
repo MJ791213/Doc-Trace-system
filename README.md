@@ -6,44 +6,57 @@ Document traceability system for medical device lifecycle management. Tracks **1
 
 Open `index.html` in any modern browser — no server or dependencies required.
 
-### Interactive Viewer
+### Interactive Graph
 
-The viewer offers two modes, toggled from the header:
+A force-directed network graph (vis.js) shows all documents as nodes colored by theme, with edges styled by relationship type. The graph stabilizes automatically and then stops.
 
-| View | Description |
-|------|-------------|
-| **📋 Cards** | Grid of document cards grouped by theme, with a scrollable relationship list below |
-| **🕸️ Graph** | Force-directed network graph — nodes colored by theme, edges by relationship type |
+### Graph Interactions
 
-### Filtering
-
-Three filter controls in the sticky top bar let you focus on specific lifecycle stages:
-
-- **Order Range** — dual-handle slider (10–170) to select documents by lifecycle order. Documents with no order value (e.g. Design Reviews) are always shown.
-- **DHF Phase** — toggle chips for Phase 1–5 and QMS. Multi-select with All/None shortcuts.
-- **Theme** — toggle chips for each of the 7 themes (A–G), color-coded to match the data.
-
-Filters combine as an intersection — a document must pass all three to be fully visible. Cross-phase relationships where one endpoint is filtered out appear **faded** rather than hidden, so you never lose context on how filtered documents connect to the rest of the system.
-
-A live counter shows: *"Showing X of 188 documents · Y of 314 relationships (Z faded)"*
-
-### Card View Interactions
-
-- **Click a card** → highlights its relationships in the list below and pulses connected cards
-- **Click again** → deselects
-
-### Graph View Interactions
-
-- **Hover a node** → tooltip with document ID, title, type, phase, order, and connection count
-- **Click a node** → locks it in place (click again to unlock)
+- **Hover a node** → tooltip with document ID, title, type, phase, and theme
+- **Click a node** → opens detail panel with metadata, relationships, and edit/delete buttons
+- **Double-click a node** → focus mode — shows only that node and its immediate neighbors
 - **Drag a node** → reposition it
 - **Scroll** → zoom in/out
 - **Drag background** → pan the view
+- **Fit** button → fits the entire graph into view
+- **Physics** toggle → enable/disable force-directed layout
+- **Layout** toggle → switch between free-form and hierarchical (tree) layout
+
+### Sidebar Filters
+
+Four filter sections in the left sidebar let you focus on specific lifecycle stages:
+
+- **Themes** — toggle chips for each of the 7 themes (A–G), color-coded to match the data. "Toggle all" switches between all-on and all-off.
+- **DHF Phase** — toggle chips for Phase 1–5 and QMS (documents with no phase). "Toggle all" switches between all-on and all-off.
+- **Order Range** — dual-handle slider to select documents by lifecycle order (10–170). Documents with no order value (e.g. Design Reviews) are always shown regardless of slider position.
+- **Relationships shown** — toggle visibility of each relationship type (Input/Output, Reference, Impact).
+
+Filters combine as an intersection — a document must pass all active filters (theme, phase, and order range) to appear in the graph and file list. The header shows a live count of visible files and links.
+
+### File List
+
+Below the filters, a scrollable file list shows all documents matching the current filters. Click any file to select it in the graph and open the detail panel.
+
+### CRUD Operations
+
+- **+ File** — add a new document with System ID, title, theme, type, phase, order, and link ID
+- **+ Relationship** — add a new relationship between two documents
+- **Relationship types** — edit relationship type names, colors, line styles, arrows, and widths
+- **Detail panel** — click any node to view/edit its metadata and relationships; add, edit, or delete relationships from the panel
+
+### Import / Export
+
+- **Export** — download the full workspace as JSON, or export items and relationships as separate CSV files
+- **Import** — load a JSON workspace (replaces everything) or merge files from a CSV
+- **Reset** — discard all local changes and reload from the seed data
+
+All changes are persisted in localStorage, so edits survive page refreshes.
 
 ## Data
 
 | File | Description |
 |------|-------------|
+| `data/seed-data.js` | Corrected data loaded by the viewer — 188 items, 314 relationships |
 | `data/doctrace-original.json` | Original export from Excel — 188 items, 277 relationships |
 | `data/doctrace-corrected.json` | Expert-reviewed version — 3 reversed, 37 added, 22 data fixes (314 total relationships) |
 | `scripts/apply-corrections.js` | Reproducible script that generates the corrected JSON from the original |
