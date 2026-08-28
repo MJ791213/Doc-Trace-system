@@ -408,16 +408,39 @@
       const border = t.dashes ? (dashesToStyle(t.dashes) === "dotted" ? "dotted" : "dashed") : "solid";
       body += '<div class="rel-group"><h4><span class="ln" style="border-top:3px ' + border + " " + t.color + '"></span>'
         + esc(t.name) + ' <span class="stat">(' + rels.length + ")</span></h4>";
-      rels.forEach(r => {
-        const otherId = r.from === id ? r.to : r.from;
-        const other = itemById[otherId] || { id: otherId, title: "(missing)" };
-        const dir = r.from === id ? "→" : "←";
-        body += '<div class="rel-line"><div class="rl-main" data-goto="' + esc(otherId) + '">'
-          + '<span class="rl-id">' + dir + " " + esc(otherId) + "</span>"
+
+      var downstream = rels.filter(function(r) { return r.from === id; });
+      var upstream   = rels.filter(function(r) { return r.to === id; });
+      var hasBoth = downstream.length > 0 && upstream.length > 0;
+
+      function relLine(r, arrow) {
+        var otherId = arrow === "→" ? r.to : r.from;
+        var other = itemById[otherId] || { id: otherId, title: "(missing)" };
+        return '<div class="rel-line"><div class="rl-main" data-goto="' + esc(otherId) + '">'
+          + '<span class="rl-id">' + arrow + " " + esc(otherId) + "</span>"
           + '<div class="rl-title">' + esc(other.title || "") + "</div></div>"
           + '<div style="display:flex;gap:4px"><button class="small" data-editrel="' + esc(r.id) + '">Edit</button>'
           + '<button class="small danger" data-delrel="' + esc(r.id) + '">✕</button></div></div>';
-      });
+      }
+
+      if (hasBoth) {
+        if (downstream.length) {
+          body += '<div class="rel-sub"><span class="rel-sub-label">Downstream → (' + downstream.length + ')</span>';
+          downstream.forEach(function(r) { body += relLine(r, "→"); });
+          body += '</div>';
+        }
+        if (upstream.length) {
+          body += '<div class="rel-sub"><span class="rel-sub-label">Upstream ← (' + upstream.length + ')</span>';
+          upstream.forEach(function(r) { body += relLine(r, "←"); });
+          body += '</div>';
+        }
+      } else {
+        rels.forEach(function(r) {
+          var arrow = r.from === id ? "→" : "←";
+          body += relLine(r, arrow);
+        });
+      }
+
       body += "</div>";
     });
     // relationships of unknown type
